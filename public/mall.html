@@ -1,0 +1,540 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+<title>Strip Mall Prototype — Phase 4</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,600&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg:#12141a;
+    --panel:#1c1f27;
+    --panel-border:#2a2e38;
+    --text:#f1ede4;
+    --text-muted:#9aa0ac;
+    --accent:#c9a227;
+    --accent-soft:rgba(201,162,39,0.16);
+  }
+  *{box-sizing:border-box;}
+  html,body{margin:0;padding:0;background:var(--bg);color:var(--text);font-family:'Inter',system-ui,sans-serif;}
+  #app{max-width:480px;margin:0 auto;min-height:100vh;display:flex;flex-direction:column;padding:18px 18px 32px;}
+
+  .kicker{font-family:'Inter',sans-serif;font-size:11px;font-weight:600;letter-spacing:.14em;color:var(--accent);text-transform:uppercase;margin-bottom:6px;}
+  h1{font-family:'Fraunces',serif;font-weight:600;font-size:28px;margin:0 0 4px;line-height:1.15;}
+  .subcaption{font-size:12.5px;color:var(--text-muted);margin:0 0 16px;line-height:1.4;}
+
+  .viewport-wrap{position:relative;border-radius:18px;overflow:hidden;border:1px solid var(--panel-border);background:linear-gradient(180deg, #b8c4d9 0%, #dcd5c6 58%, #c8c1b1 100%);height:46vh;min-height:300px;max-height:420px;}
+  #renderCanvas{width:100%;height:100%;display:block;touch-action:none;outline:none;}
+  .hint{position:absolute;bottom:8px;left:0;right:0;text-align:center;font-size:11px;color:rgba(20,20,26,0.55);pointer-events:none;letter-spacing:.02em;}
+
+  .panel{margin-top:18px;background:var(--panel);border:1px solid var(--panel-border);border-radius:16px;padding:18px;display:flex;flex-direction:column;gap:16px;}
+
+  .field-label{display:block;font-size:12px;font-weight:600;color:var(--text-muted);text-transform:uppercase;letter-spacing:.06em;margin-bottom:8px;}
+  .viewing-label{font-family:'Fraunces',serif;font-size:16px;font-weight:600;color:var(--text);}
+
+  .pill-row{display:flex;flex-wrap:wrap;gap:8px;}
+  .pill{padding:7px 13px;border-radius:999px;font-size:12.5px;font-weight:600;font-family:'Inter',sans-serif;border:1px solid var(--panel-border);background:transparent;color:var(--text-muted);cursor:pointer;}
+  .pill:hover{border-color:var(--accent);}
+  .pill.active{border-color:var(--accent);color:var(--accent);background:var(--accent-soft);}
+  .pill:focus-visible{outline:2px solid var(--accent);outline-offset:2px;}
+
+  .buttons{display:flex;gap:10px;}
+  .btn{flex:1;padding:11px 12px;border-radius:10px;font-family:'Inter',sans-serif;font-size:13.5px;font-weight:600;cursor:pointer;border:1px solid var(--panel-border);background:transparent;color:var(--text);transition:background .12s ease, border-color .12s ease;}
+  .btn:hover{border-color:var(--accent);}
+  .btn:focus-visible{outline:2px solid var(--accent);outline-offset:2px;}
+
+  .status-msg{font-size:12.5px;color:var(--text-muted);padding:8px 0;}
+  .status-msg.err{color:#E2725B;}
+  .item-list{display:flex;flex-direction:column;gap:8px;}
+  .item-row{display:flex;align-items:center;justify-content:space-between;gap:10px;background:#151821;border:1px solid var(--panel-border);border-radius:10px;padding:10px 12px;}
+  .item-swatch{width:14px;height:14px;border-radius:50%;flex:none;border:1px solid rgba(255,255,255,0.2);}
+  .item-name{font-size:13.5px;flex:1;}
+  .item-meta{font-size:11.5px;color:var(--text-muted);}
+  .item-price{font-size:13px;font-weight:600;color:var(--accent);}
+
+  .account-bar{display:flex;flex-direction:column;gap:8px;}
+  .account-row{display:flex;gap:8px;}
+  .account-row input{flex:1;background:#151821;border:1px solid var(--panel-border);border-radius:10px;padding:9px 10px;color:var(--text);font-family:'Inter',sans-serif;font-size:13px;min-width:0;}
+  .item-buy{padding:6px 12px;border-radius:8px;border:1px solid var(--accent);background:var(--accent-soft);color:var(--accent);font-size:12px;font-weight:600;cursor:pointer;}
+
+  .site-nav{display:flex;gap:6px;background:#151821;padding:4px;border-radius:12px;margin-bottom:18px;}
+  .site-nav a{flex:1;text-align:center;padding:9px 6px;border-radius:9px;text-decoration:none;color:var(--text-muted);font-family:'Inter',sans-serif;font-size:12.5px;font-weight:600;}
+  .site-nav a:hover{color:var(--text);}
+  .site-nav a.active{background:var(--accent);color:#12141a;}
+</style>
+</head>
+<body>
+<div id="app">
+<nav class="site-nav">
+  <a href="avatar.html">Avatar</a>
+  <a href="mall.html" class="active">Mall</a>
+  <a href="store-portal.html">My Store</a>
+</nav>
+  <div class="kicker">The Mall</div>
+  <h1>The Strip</h1>
+  <p class="subcaption">Browse real storefronts and their catalogs, sign in to buy, or bring your Avatar look with you.</p>
+
+  <div id="gateScreen" class="card" style="display:none;background:var(--panel);border:1px solid var(--panel-border);border-radius:16px;padding:24px;text-align:center;">
+    <p style="font-family:'Fraunces',serif;font-size:18px;margin:0 0 10px;">Create your avatar first</p>
+    <p class="status-msg" style="margin-bottom:16px;">You need a saved character before you can shop the mall.</p>
+    <a href="avatar.html" class="btn btn-primary" style="display:inline-block;text-decoration:none;padding:11px 20px;">Go create your avatar →</a>
+  </div>
+
+  <div id="mallContent" style="display:none;">
+  <div class="viewport-wrap">
+    <canvas id="renderCanvas"></canvas>
+    <div class="hint">Drag to look around · pinch or scroll to zoom</div>
+  </div>
+
+  <div class="panel">
+    <div class="account-bar" id="accountBar">
+      <p class="status-msg" style="margin:0 0 4px;">New here? <a href="avatar.html" style="color:var(--accent);">Create your avatar first</a>, then come back and sign in.</p>
+      <span class="field-label">Sign in to buy</span>
+      <div class="account-row">
+        <input id="authEmail" type="email" placeholder="Email" />
+        <input id="authPassword" type="password" placeholder="Password" />
+      </div>
+      <div class="buttons">
+        <button id="registerBtn" class="btn">Register</button>
+        <button id="loginBtn" class="btn btn-primary">Log in</button>
+      </div>
+      <div class="status-msg" id="authStatus"></div>
+    </div>
+
+    <div id="signedInBar" style="display:none;justify-content:space-between;align-items:center;" class="account-row">
+      <span class="status-msg" id="signedInAs"></span>
+      <button id="signOutBtn" class="btn" style="flex:none;">Sign out</button>
+    </div>
+
+    <div>
+      <span class="field-label">Now viewing</span>
+      <span class="viewing-label" id="viewingLabel">Loading…</span>
+    </div>
+
+    <div class="pill-row" id="storePills"></div>
+
+    <div class="buttons">
+      <button id="prevBtn" class="btn">‹ Prev</button>
+      <button id="nextBtn" class="btn">Next ›</button>
+    </div>
+
+    <div id="itemSection" style="display:none;">
+      <span class="field-label">In this store</span>
+      <div class="item-list" id="itemList"></div>
+    </div>
+
+    <div class="status-msg" id="statusMsg">Connecting to localhost:4000…</div>
+  </div>
+  </div>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/babylonjs/8.20.0/babylon.js"></script>
+<script>
+(async function(){
+  // Local files (and localhost) talk to the local dev server; once this
+  // page is actually deployed and served from the same domain as the API,
+  // same-origin requests just work automatically.
+  var API_BASE = (window.location.protocol === 'file:' || window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1')
+    ? 'http://localhost:4000'
+    : window.location.origin;
+  var authToken = null;
+
+  var accountBar = document.getElementById('accountBar');
+  var signedInBar = document.getElementById('signedInBar');
+  var signedInAs = document.getElementById('signedInAs');
+  var authStatus = document.getElementById('authStatus');
+  var gateScreen = document.getElementById('gateScreen');
+  var mallContent = document.getElementById('mallContent');
+
+  async function apiCall(path, options){
+    var res = await fetch(API_BASE + path, options || {});
+    var data = null;
+    try { data = await res.json(); } catch (e) { /* no body */ }
+    if (!res.ok) throw new Error((data && data.error) || ('Request failed (' + res.status + ')'));
+    return data;
+  }
+
+  async function unlockIfHasCharacter(email){
+    try {
+      var characters = await apiCall('/characters', { headers: { Authorization: 'Bearer ' + authToken } });
+      if (characters.length === 0){
+        gateScreen.style.display = 'block';
+        mallContent.style.display = 'none';
+        return;
+      }
+      gateScreen.style.display = 'none';
+      mallContent.style.display = 'block';
+      accountBar.style.display = 'none';
+      signedInBar.style.display = 'flex';
+      signedInAs.textContent = 'Signed in as ' + email;
+      startMall();
+    } catch (err) {
+      gateScreen.style.display = 'block';
+      mallContent.style.display = 'none';
+    }
+  }
+
+  async function doAuth(path){
+    var email = document.getElementById('authEmail').value.trim();
+    var password = document.getElementById('authPassword').value;
+    authStatus.textContent = path === '/auth/register' ? 'Creating account…' : 'Logging in…';
+    authStatus.className = 'status-msg';
+    try {
+      var data = await apiCall(path, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ email: email, password: password })
+      });
+      authToken = data.token;
+      await unlockIfHasCharacter(data.user.email);
+    } catch (err) {
+      authStatus.textContent = err.message;
+      authStatus.className = 'status-msg err';
+    }
+  }
+  document.getElementById('registerBtn').addEventListener('click', function(){ doAuth('/auth/register'); });
+  document.getElementById('loginBtn').addEventListener('click', function(){ doAuth('/auth/login'); });
+  document.getElementById('signOutBtn').addEventListener('click', function(){
+    authToken = null;
+    gateScreen.style.display = 'none';
+    mallContent.style.display = 'none';
+    accountBar.style.display = 'flex';
+    signedInBar.style.display = 'none';
+  });
+  var STORES = [];
+
+  var OVERVIEW = { x:0, radius:13, beta:1.05 };
+  var STORE_VIEW = { radius:3.6, beta:1.15 };
+  var FIXED_TARGET_Y = 1.0;
+  var FIXED_ALPHA = -Math.PI/2;
+
+  function hexToColor3(hex){ return BABYLON.Color3.FromHexString(hex); }
+
+  var canvas = document.getElementById('renderCanvas');
+  var engine = new BABYLON.Engine(canvas, true, { preserveDrawingBuffer:true, stencil:true });
+  var reduceMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  var currentIndex = -1; // -1 = overview
+  var camera, figureRoot;
+  var transition = null;
+
+  function goTo(preset){
+    transition = {
+      fromX: camera.target.x, toX: preset.x,
+      fromRadius: camera.radius, toRadius: preset.radius,
+      fromBeta: camera.beta, toBeta: preset.beta,
+      fromFigureX: figureRoot.position.x, toFigureX: preset.x,
+      frame: 0, duration: reduceMotion ? 1 : 45
+    };
+  }
+
+  function buildScene(stores){
+    var scene = new BABYLON.Scene(engine);
+    scene.clearColor = new BABYLON.Color4(0,0,0,0);
+
+    camera = new BABYLON.ArcRotateCamera('camera', FIXED_ALPHA, OVERVIEW.beta, OVERVIEW.radius, new BABYLON.Vector3(OVERVIEW.x, FIXED_TARGET_Y, 0.3), scene);
+    camera.attachControl(canvas, true);
+    camera.lowerRadiusLimit = 2.2;
+    camera.upperRadiusLimit = 13;
+    camera.wheelPrecision = 45;
+    camera.pinchPrecision = 90;
+    camera.panningSensibility = 0;
+    camera.lowerBetaLimit = 0.7;
+    camera.upperBetaLimit = 1.45;
+
+    canvas.addEventListener('pointerdown', function(){ transition = null; }, { passive:true });
+
+    scene.onBeforeRenderObservable.add(function(){
+      if (!transition) return;
+      transition.frame++;
+      var t = Math.min(transition.frame / transition.duration, 1);
+      var e = 1 - Math.pow(1 - t, 3);
+      camera.target.x = transition.fromX + (transition.toX - transition.fromX) * e;
+      camera.radius = transition.fromRadius + (transition.toRadius - transition.fromRadius) * e;
+      camera.beta = transition.fromBeta + (transition.toBeta - transition.fromBeta) * e;
+      figureRoot.position.x = transition.fromFigureX + (transition.toFigureX - transition.fromFigureX) * e;
+      if (t >= 1) transition = null;
+    });
+
+    var hemi = new BABYLON.HemisphericLight('hemi', new BABYLON.Vector3(0,1,0.2), scene);
+    hemi.intensity = 0.9;
+    hemi.groundColor = new BABYLON.Color3(0.79,0.76,0.70);
+
+    var sun = new BABYLON.DirectionalLight('sun', new BABYLON.Vector3(-0.3,-1,0.4), scene);
+    sun.intensity = 1.0;
+    sun.diffuse = new BABYLON.Color3(1, 0.97, 0.9);
+
+    var ground = BABYLON.MeshBuilder.CreateGround('walkway', { width:22, height:3.0 }, scene);
+    ground.position.set(0, 0, -1.1);
+    var groundMat = new BABYLON.StandardMaterial('groundMat', scene);
+    groundMat.diffuseColor = new BABYLON.Color3(0.82,0.81,0.78);
+    groundMat.specularColor = new BABYLON.Color3(0.05,0.05,0.05);
+    ground.material = groundMat;
+
+    var wallMat = new BABYLON.StandardMaterial('wallMat', scene);
+    wallMat.diffuseColor = new BABYLON.Color3(0.93,0.92,0.89);
+    wallMat.specularColor = new BABYLON.Color3(0.02,0.02,0.02);
+
+    var glassMat = new BABYLON.StandardMaterial('glassMat', scene);
+    glassMat.diffuseColor = new BABYLON.Color3(0.80,0.85,0.87);
+    glassMat.specularColor = new BABYLON.Color3(0.6,0.6,0.65);
+    glassMat.specularPower = 128;
+    glassMat.alpha = 0.45;
+
+    var frameMat = new BABYLON.StandardMaterial('frameMat', scene);
+    frameMat.diffuseColor = new BABYLON.Color3(0.10,0.10,0.11);
+    frameMat.specularColor = new BABYLON.Color3(0.2,0.2,0.2);
+
+    var signMats = [];
+
+    stores.forEach(function(store, idx){
+      var x = store.positionX;
+      var accentColor = hexToColor3(store.accentColor);
+
+      // wide, tall stone facade — flagship-boutique proportions
+      var wall = BABYLON.MeshBuilder.CreateBox('wall' + idx, { width:3.2, height:2.6, depth:0.12 }, scene);
+      wall.position.set(x, 1.3, 0.45);
+      wall.material = wallMat;
+
+      // near-full-width, near-full-height glass front (the dominant facade element)
+      var win = BABYLON.MeshBuilder.CreateBox('window' + idx, { width:2.7, height:2.05, depth:0.04 }, scene);
+      win.position.set(x, 1.25, 0.40);
+      win.material = glassMat;
+
+      // slim dark door mullions suggesting a glass entry within the window, not a bold block
+      [-0.16, 0.16].forEach(function(dx){
+        var mullion = BABYLON.MeshBuilder.CreateBox('mullion' + idx + dx, { width:0.035, height:2.05, depth:0.05 }, scene);
+        mullion.position.set(x + dx, 1.25, 0.41);
+        mullion.material = frameMat;
+      });
+
+      // thin minimal cornice band instead of a bold colored awning
+      var cornice = BABYLON.MeshBuilder.CreateBox('cornice' + idx, { width:3.2, height:0.09, depth:0.06 }, scene);
+      cornice.position.set(x, 2.62, 0.42);
+      cornice.material = frameMat;
+
+      // wordmark sign, painted directly on the facade (background matches the wall)
+      var signTex = new BABYLON.DynamicTexture('signTex' + idx, { width:512, height:120 }, scene, false);
+      signTex.drawText(store.name.toUpperCase(), null, null, 'bold 46px Georgia, serif', '#16161a', '#EDEBE3', true, true);
+      var signMat = new BABYLON.StandardMaterial('signMat' + idx, scene);
+      signMat.diffuseTexture = signTex;
+      signMat.emissiveColor = new BABYLON.Color3(0.3,0.3,0.3);
+      signMat.specularColor = new BABYLON.Color3(0,0,0);
+      signMats.push(signMat);
+
+      var sign = BABYLON.MeshBuilder.CreatePlane('sign' + idx, { width:1.9, height:0.445 }, scene);
+      sign.position.set(x, 2.30, 0.40);
+      sign.material = signMat;
+
+      // each store's own accent, kept as a small underline detail rather than the whole shopfront
+      var underlineMat = new BABYLON.StandardMaterial('underlineMat' + idx, scene);
+      underlineMat.diffuseColor = accentColor;
+      underlineMat.specularColor = new BABYLON.Color3(0,0,0);
+      var underline = BABYLON.MeshBuilder.CreateBox('underline' + idx, { width:0.7, height:0.025, depth:0.05 }, scene);
+      underline.position.set(x, 2.08, 0.41);
+      underline.material = underlineMat;
+    });
+
+    function refreshSignHighlight(){
+      signMats.forEach(function(mat, idx){
+        mat.emissiveColor = (idx === currentIndex)
+          ? new BABYLON.Color3(0.55,0.55,0.55)
+          : new BABYLON.Color3(0.3,0.3,0.3);
+      });
+    }
+
+    // simple grey mannequin figure standing on the walkway (scale reference only)
+    figureRoot = new BABYLON.TransformNode('figureRoot', scene);
+    var figureMat = new BABYLON.StandardMaterial('figureMat', scene);
+    figureMat.diffuseColor = new BABYLON.Color3(0.54,0.56,0.60);
+    figureMat.specularColor = new BABYLON.Color3(0.05,0.05,0.05);
+    var figureBody = BABYLON.MeshBuilder.CreateCapsule('figureBody', { height:0.9, radius:0.22 }, scene);
+    figureBody.position.set(0, 0.55, -0.9);
+    figureBody.material = figureMat;
+    figureBody.parent = figureRoot;
+    var figureHead = BABYLON.MeshBuilder.CreateSphere('figureHead', { diameter:0.28 }, scene);
+    figureHead.position.set(0, 1.14, -0.9);
+    figureHead.material = figureMat;
+    figureHead.parent = figureRoot;
+    figureRoot.position.x = OVERVIEW.x;
+
+    return { scene: scene, refreshSignHighlight: refreshSignHighlight };
+  }
+
+  var world = null;
+
+  // ---- UI elements ----
+  var viewingLabel = document.getElementById('viewingLabel');
+  var pillContainer = document.getElementById('storePills');
+  var itemSection = document.getElementById('itemSection');
+  var itemList = document.getElementById('itemList');
+  var statusMsg = document.getElementById('statusMsg');
+
+  function refreshPills(){
+    Array.prototype.forEach.call(pillContainer.children, function(btn, idx){
+      // idx 0 = Overview, idx 1..n = stores
+      btn.classList.toggle('active', (idx === 0 && currentIndex === -1) || (idx - 1 === currentIndex));
+    });
+  }
+
+  function renderItems(items){
+    itemList.innerHTML = '';
+    if (items.length === 0){
+      itemList.innerHTML = '<span class="status-msg">No items yet.</span>';
+      return;
+    }
+    items.forEach(function(item){
+      var row = document.createElement('div');
+      row.className = 'item-row';
+
+      var swatch = document.createElement('span');
+      swatch.className = 'item-swatch';
+      swatch.style.background = item.color;
+
+      var nameWrap = document.createElement('div');
+      nameWrap.style.flex = '1';
+      var name = document.createElement('div');
+      name.className = 'item-name';
+      name.textContent = item.name;
+      var meta = document.createElement('div');
+      meta.className = 'item-meta';
+      meta.textContent = item.category + ' · ' + item.style;
+      nameWrap.appendChild(name);
+      nameWrap.appendChild(meta);
+
+      var price = document.createElement('span');
+      price.className = 'item-price';
+      price.textContent = '$' + item.price;
+
+      var buyBtn = document.createElement('button');
+      buyBtn.className = 'item-buy';
+      buyBtn.textContent = 'Buy';
+      buyBtn.addEventListener('click', async function(){
+        if (!authToken){
+          alert('Sign in first (top of the page) to buy.');
+          return;
+        }
+        buyBtn.textContent = '…';
+        try {
+          var data = await apiCall('/billing/purchase-checkout', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + authToken },
+            body: JSON.stringify({ itemId: item.id })
+          });
+          window.location.href = data.url;
+        } catch (err) {
+          buyBtn.textContent = 'Buy';
+          alert(err.message);
+        }
+      });
+
+      row.appendChild(swatch);
+      row.appendChild(nameWrap);
+      row.appendChild(price);
+      row.appendChild(buyBtn);
+      itemList.appendChild(row);
+    });
+  }
+
+  async function loadItems(storeId){
+    itemList.innerHTML = '<span class="status-msg">Loading items…</span>';
+    try {
+      var res = await fetch(API_BASE + '/stores/' + storeId + '/items');
+      if (!res.ok) throw new Error('status ' + res.status);
+      renderItems(await res.json());
+    } catch (err) {
+      itemList.innerHTML = '<span class="status-msg err">Could not load items for this store.</span>';
+    }
+  }
+
+  async function selectIndex(idx){
+    currentIndex = idx;
+    if (idx === -1){
+      viewingLabel.textContent = 'Overview';
+      goTo(OVERVIEW);
+      itemSection.style.display = 'none';
+    } else {
+      var store = STORES[idx];
+      viewingLabel.textContent = store.name;
+      goTo({ x: store.positionX, radius: STORE_VIEW.radius, beta: STORE_VIEW.beta });
+      itemSection.style.display = 'block';
+      await loadItems(store.id);
+    }
+    world.refreshSignHighlight();
+    refreshPills();
+  }
+
+  function buildNavUI(){
+    var overviewPill = document.createElement('button');
+    overviewPill.type = 'button';
+    overviewPill.className = 'pill active';
+    overviewPill.textContent = 'Overview';
+    overviewPill.addEventListener('click', function(){ selectIndex(-1); });
+    pillContainer.appendChild(overviewPill);
+
+    STORES.forEach(function(store, idx){
+      var btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'pill';
+      btn.textContent = store.name;
+      btn.addEventListener('click', function(){ selectIndex(idx); });
+      pillContainer.appendChild(btn);
+    });
+  }
+
+  document.getElementById('nextBtn').addEventListener('click', function(){
+    if (!STORES.length) return;
+    selectIndex((currentIndex + 1 + STORES.length) % STORES.length);
+  });
+  document.getElementById('prevBtn').addEventListener('click', function(){
+    if (!STORES.length) return;
+    selectIndex((currentIndex - 1 + STORES.length) % STORES.length);
+  });
+
+  var mallStarted = false;
+  async function startMall(){
+    if (mallStarted) return;
+    mallStarted = true;
+
+    try {
+      var storesRes = await fetch(API_BASE + '/stores');
+      if (!storesRes.ok) throw new Error('status ' + storesRes.status);
+      STORES = await storesRes.json();
+    } catch (err) {
+      viewingLabel.textContent = 'Offline';
+      statusMsg.textContent = 'Could not reach the backend at localhost:4000. Make sure the server is running (npm run dev) and reload this page.';
+      statusMsg.classList.add('err');
+      return;
+    }
+
+    if (STORES.length === 0){
+      viewingLabel.textContent = 'No stores yet';
+      statusMsg.textContent = 'Connected, but no stores are seeded. Run "npm run seed" on the backend, then reload.';
+      statusMsg.classList.add('err');
+      return;
+    }
+
+    statusMsg.textContent = STORES.length + ' stores loaded from the live backend.';
+
+    world = buildScene(STORES);
+    world.refreshSignHighlight();
+    engine.runRenderLoop(function(){ world.scene.render(); });
+    window.addEventListener('resize', function(){ engine.resize(); });
+
+    buildNavUI();
+    selectIndex(-1);
+  }
+
+  // ---- entry point: a token in the URL means we arrived via "Enter the
+  // Mall" from the avatar page — skip the manual sign-in step entirely ----
+  var urlToken = new URLSearchParams(window.location.search).get('token');
+  if (urlToken){
+    authToken = urlToken;
+    unlockIfHasCharacter('your account');
+  }
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,72 @@
+// Production datasource is PostgreSQL (Render/Railway both provision this
+// as a managed add-on). The schema below uses no SQLite- or Postgres-
+// specific features (appearance is stored as a String, not a native JSON
+// column, specifically so this swap needs no other changes) — this was
+// SQLite during local development purely because it needs no separate
+// database server to run.
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+model User {
+  id           String      @id @default(uuid())
+  email        String      @unique
+  passwordHash String
+  role         String      @default("shopper") // "shopper" | "store_owner" | "admin"
+  createdAt    DateTime    @default(now())
+  characters   Character[]
+}
+
+model Character {
+  id         String   @id @default(uuid())
+  userId     String
+  user       User     @relation(fields: [userId], references: [id])
+  name       String
+  // Stored as a JSON string (not a native JSON column) so the schema is
+  // identical whether the datasource is SQLite (dev) or Postgres (prod).
+  appearance String
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+}
+
+model Store {
+  id                   String   @id @default(uuid())
+  name                 String
+  category             String   // e.g. "clothing", "shoes", "beauty", "accessories"
+  accentColor          String   // hex, drives the storefront awning/sign/door color
+  positionX            Float    // where this store sits along the mall walkway
+  ownerId              String?  // null = unclaimed/seeded demo store
+  status               String   @default("active") // "pending_payment" | "active" | "canceled"
+  stripeCustomerId     String?
+  stripeSubscriptionId String?
+  createdAt            DateTime @default(now())
+  items                Item[]
+}
+
+model Item {
+  id       String  @id @default(uuid())
+  storeId  String
+  store    Store   @relation(fields: [storeId], references: [id])
+  name     String
+  category String  // "top" | "bottom" | "shoes" — matches the avatar's clothing slots
+  style    String  // e.g. "tshirt", "pants", "sneakers" — matches the avatar's style options
+  color    String  // hex — matches the avatar's color swatches
+  priceCents Int
+  createdAt DateTime @default(now())
+}
+
+model Order {
+  id              String   @id @default(uuid())
+  userId          String
+  itemId          String
+  storeId         String
+  priceCents      Int
+  status          String   @default("pending") // "pending" | "paid" | "failed"
+  stripeSessionId String?
+  createdAt       DateTime @default(now())
+}

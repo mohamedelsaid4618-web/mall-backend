@@ -1,0 +1,827 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+<title>Avatar Prototype — Phase 3</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,600&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg:#12141a;
+    --panel:#1c1f27;
+    --panel-border:#2a2e38;
+    --text:#f1ede4;
+    --text-muted:#9aa0ac;
+    --accent:#c9a227;
+    --accent-soft:rgba(201,162,39,0.16);
+  }
+  *{box-sizing:border-box;}
+  html,body{margin:0;padding:0;background:var(--bg);color:var(--text);font-family:'Inter',system-ui,sans-serif;}
+  #app{max-width:480px;margin:0 auto;min-height:100vh;display:flex;flex-direction:column;padding:18px 18px 32px;}
+
+  .kicker{font-family:'Inter',sans-serif;font-size:11px;font-weight:600;letter-spacing:.14em;color:var(--accent);text-transform:uppercase;margin-bottom:6px;}
+  h1{font-family:'Fraunces',serif;font-weight:600;font-size:28px;margin:0 0 4px;line-height:1.15;}
+  .subcaption{font-size:12.5px;color:var(--text-muted);margin:0 0 16px;line-height:1.4;}
+
+  .tab-row{display:flex;gap:6px;background:#151821;padding:4px;border-radius:12px;margin-bottom:12px;}
+  .tab{flex:1;padding:9px 6px;border-radius:9px;border:none;background:transparent;color:var(--text-muted);font-family:'Inter',sans-serif;font-size:12.5px;font-weight:600;cursor:pointer;}
+  .tab.active{background:var(--accent);color:#12141a;}
+  .tab:focus-visible{outline:2px solid var(--accent);outline-offset:2px;}
+
+  .viewport-wrap{position:relative;border-radius:18px;overflow:hidden;border:1px solid var(--panel-border);background:radial-gradient(circle at 50% 38%, #232838 0%, #12141a 72%);height:46vh;min-height:300px;max-height:420px;}
+  #renderCanvas{width:100%;height:100%;display:block;touch-action:none;outline:none;}
+  .hint{position:absolute;bottom:8px;left:0;right:0;text-align:center;font-size:11px;color:var(--text-muted);pointer-events:none;letter-spacing:.02em;}
+
+  .panel{margin-top:18px;background:var(--panel);border:1px solid var(--panel-border);border-radius:16px;padding:18px;display:flex;flex-direction:column;gap:16px;}
+
+  .field-label{display:block;font-size:12px;font-weight:600;color:var(--text-muted);text-transform:uppercase;letter-spacing:.06em;margin-bottom:8px;}
+  .slot-label{display:block;font-family:'Fraunces',serif;font-size:14.5px;font-weight:600;color:var(--text);margin-bottom:10px;}
+  .slot-group{padding-top:14px;border-top:1px solid var(--panel-border);}
+  .slot-group:first-child{padding-top:0;border-top:none;}
+  .slot-group .field-label{margin-top:12px;}
+
+  input[type="text"]{width:100%;background:#151821;border:1px solid var(--panel-border);border-radius:10px;padding:11px 12px;color:var(--text);font-family:'Inter',sans-serif;font-size:15px;}
+  input[type="text"]:focus{outline:2px solid var(--accent);outline-offset:1px;}
+
+  .slider-field{display:flex;flex-direction:column;}
+  .slider-row{display:flex;justify-content:space-between;font-size:12px;color:var(--text-muted);margin-bottom:6px;}
+  input[type="range"]{-webkit-appearance:none;appearance:none;width:100%;height:4px;border-radius:2px;background:var(--panel-border);outline:none;}
+  input[type="range"]::-webkit-slider-thumb{-webkit-appearance:none;width:20px;height:20px;border-radius:50%;background:var(--accent);border:3px solid #12141a;box-shadow:0 0 0 1px var(--panel-border);cursor:pointer;}
+  input[type="range"]::-moz-range-thumb{width:20px;height:20px;border-radius:50%;background:var(--accent);border:3px solid #12141a;cursor:pointer;}
+  input[type="range"]:focus-visible::-webkit-slider-thumb{outline:2px solid var(--accent);outline-offset:2px;}
+
+  .swatches{display:flex;gap:10px;flex-wrap:wrap;}
+  .swatch{width:32px;height:32px;border-radius:50%;border:2px solid transparent;cursor:pointer;padding:0;transition:transform .12s ease;}
+  .swatch:hover{transform:scale(1.08);}
+  .swatch.active{border-color:var(--accent);box-shadow:0 0 0 3px var(--accent-soft);}
+  .swatch:focus-visible{outline:2px solid var(--accent);outline-offset:2px;}
+
+  .pill-row{display:flex;flex-wrap:wrap;gap:8px;}
+  .pill{padding:7px 13px;border-radius:999px;font-size:12.5px;font-weight:600;font-family:'Inter',sans-serif;border:1px solid var(--panel-border);background:transparent;color:var(--text-muted);cursor:pointer;}
+  .pill:hover{border-color:var(--accent);}
+  .pill.active{border-color:var(--accent);color:var(--accent);background:var(--accent-soft);}
+  .pill:focus-visible{outline:2px solid var(--accent);outline-offset:2px;}
+
+  .buttons{display:flex;gap:10px;}
+  .btn{flex:1;padding:11px 12px;border-radius:10px;font-family:'Inter',sans-serif;font-size:13.5px;font-weight:600;cursor:pointer;border:1px solid var(--panel-border);background:transparent;color:var(--text);transition:background .12s ease, border-color .12s ease;}
+  .btn:hover{border-color:var(--accent);}
+  .btn:focus-visible{outline:2px solid var(--accent);outline-offset:2px;}
+  .btn-primary{background:var(--accent-soft);border-color:var(--accent);color:var(--accent);}
+
+  .tab-panel{display:none;flex-direction:column;gap:16px;}
+  .tab-panel.active{display:flex;}
+
+  .account-section{border-top:1px solid var(--panel-border);padding-top:16px;display:flex;flex-direction:column;gap:12px;}
+  .account-row{display:flex;gap:8px;}
+  .account-row input[type="email"],.account-row input[type="password"]{flex:1;background:#151821;border:1px solid var(--panel-border);border-radius:10px;padding:10px 11px;color:var(--text);font-family:'Inter',sans-serif;font-size:14px;min-width:0;}
+  .account-row input:focus{outline:2px solid var(--accent);outline-offset:1px;}
+  .account-status{font-size:12.5px;color:var(--text-muted);}
+  .account-status.ok{color:#3FA796;}
+  .account-status.err{color:#E2725B;}
+  .saved-list{display:flex;flex-direction:column;gap:8px;}
+  .saved-item{display:flex;align-items:center;justify-content:space-between;gap:10px;background:#151821;border:1px solid var(--panel-border);border-radius:10px;padding:9px 12px;}
+  .saved-item span{font-size:13.5px;}
+  .saved-item button{padding:6px 12px;border-radius:8px;border:1px solid var(--panel-border);background:transparent;color:var(--accent);font-size:12px;font-weight:600;cursor:pointer;}
+  .saved-item button:hover{border-color:var(--accent);}
+
+  .site-nav{display:flex;gap:6px;background:#151821;padding:4px;border-radius:12px;margin-bottom:18px;}
+  .site-nav a{flex:1;text-align:center;padding:9px 6px;border-radius:9px;text-decoration:none;color:var(--text-muted);font-family:'Inter',sans-serif;font-size:12.5px;font-weight:600;}
+  .site-nav a:hover{color:var(--text);}
+  .site-nav a.active{background:var(--accent);color:#12141a;}
+</style>
+</head>
+<body>
+<div id="app">
+<nav class="site-nav">
+  <a href="avatar.html" class="active">Avatar</a>
+  <a href="mall.html">Mall</a>
+  <a href="store-portal.html">My Store</a>
+</nav>
+  <div class="kicker">Character Creator</div>
+  <h1 id="nameHeading">Meet Alex</h1>
+  <p class="subcaption">Build your avatar, then head to the Mall to try on real items from real stores.</p>
+
+  <div class="tab-row" id="tabRow">
+    <button class="tab active" type="button" data-tab="body">Body</button>
+    <button class="tab" type="button" data-tab="face">Face</button>
+    <button class="tab" type="button" data-tab="hair">Hair</button>
+    <button class="tab" type="button" data-tab="outfit">Outfit</button>
+  </div>
+
+  <div class="viewport-wrap">
+    <canvas id="renderCanvas"></canvas>
+    <div class="hint">Drag to rotate · pinch or scroll to zoom</div>
+  </div>
+
+  <div class="panel">
+    <div>
+      <span class="field-label">Character name</span>
+      <input id="nameInput" type="text" maxlength="18" value="Alex" />
+    </div>
+
+    <div class="tab-panel active" data-panel="body">
+      <div class="slider-field">
+        <div class="slider-row"><span>Short</span><span>Tall</span></div>
+        <input id="heightSlider" type="range" min="0.85" max="1.15" step="0.01" value="1" />
+      </div>
+      <div class="slider-field">
+        <div class="slider-row"><span>Slim</span><span>Broad</span></div>
+        <input id="buildSlider" type="range" min="0.8" max="1.3" step="0.01" value="1" />
+      </div>
+      <div>
+        <span class="field-label">Skin tone</span>
+        <div class="swatches" id="skinSwatches"></div>
+      </div>
+    </div>
+
+    <div class="tab-panel" data-panel="face">
+      <div class="slider-field">
+        <div class="slider-row"><span>Narrow</span><span>Round</span></div>
+        <input id="faceWidthSlider" type="range" min="0.85" max="1.15" step="0.01" value="1" />
+      </div>
+      <div class="slider-field">
+        <div class="slider-row"><span>Small eyes</span><span>Large eyes</span></div>
+        <input id="eyeSizeSlider" type="range" min="0.7" max="1.4" step="0.01" value="1" />
+      </div>
+      <div>
+        <span class="field-label">Eye color</span>
+        <div class="swatches" id="eyeSwatches"></div>
+      </div>
+      <div>
+        <span class="field-label">Expression</span>
+        <div class="pill-row" id="mouthPills"></div>
+      </div>
+    </div>
+
+    <div class="tab-panel" data-panel="hair">
+      <div>
+        <span class="field-label">Hairstyle</span>
+        <div class="pill-row" id="hairstylePills"></div>
+      </div>
+      <div>
+        <span class="field-label">Hair color</span>
+        <div class="swatches" id="hairSwatches"></div>
+      </div>
+    </div>
+
+    <div class="tab-panel" data-panel="outfit">
+      <div class="slot-group">
+        <span class="slot-label">Top</span>
+        <div class="pill-row" id="topPills"></div>
+        <span class="field-label">Color</span>
+        <div class="swatches" id="topSwatches"></div>
+      </div>
+      <div class="slot-group">
+        <span class="slot-label">Bottom</span>
+        <div class="pill-row" id="bottomPills"></div>
+        <span class="field-label">Color</span>
+        <div class="swatches" id="bottomSwatches"></div>
+      </div>
+      <div class="slot-group">
+        <span class="slot-label">Shoes</span>
+        <div class="pill-row" id="shoesPills"></div>
+        <span class="field-label">Color</span>
+        <div class="swatches" id="shoesSwatches"></div>
+      </div>
+    </div>
+
+    <div class="buttons">
+      <button id="randomizeBtn" class="btn btn-primary">Randomize look</button>
+      <button id="resetBtn" class="btn">Reset look</button>
+    </div>
+
+    <div class="account-section">
+      <span class="field-label">Save your character</span>
+
+      <div id="loggedOutView">
+        <div class="account-row">
+          <input id="authEmail" type="email" placeholder="Email" autocomplete="username" />
+          <input id="authPassword" type="password" placeholder="Password (8+ chars)" autocomplete="current-password" />
+        </div>
+        <div class="buttons" style="margin-top:10px;">
+          <button id="registerBtn" class="btn">Register</button>
+          <button id="loginBtn" class="btn btn-primary">Log in</button>
+        </div>
+      </div>
+
+      <div id="loggedInView" style="display:none;">
+        <div class="account-row" style="justify-content:space-between;align-items:center;">
+          <span class="account-status" id="signedInAs"></span>
+          <button id="signOutBtn" class="btn" style="flex:none;padding:8px 12px;">Sign out</button>
+        </div>
+        <div class="buttons" style="margin-top:10px;">
+          <button id="saveCharBtn" class="btn btn-primary">Save this character</button>
+        </div>
+        <div id="enterMallRow" style="display:none;margin-top:10px;">
+          <a id="enterMallLink" href="#" class="btn btn-primary" style="display:block;text-align:center;text-decoration:none;">Enter the Mall →</a>
+        </div>
+        <div style="margin-top:12px;">
+          <span class="field-label">My saved characters</span>
+          <div class="saved-list" id="savedList"></div>
+        </div>
+      </div>
+
+      <div class="account-status" id="accountStatus" style="margin-top:2px;"></div>
+    </div>
+  </div>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/babylonjs/8.20.0/babylon.js"></script>
+<script>
+(function(){
+  var SKIN_COLORS   = ['#FFDBB4','#F1C27D','#E0AC69','#C68642','#8D5524','#4B2E1E'];
+  var HAIR_COLORS   = ['#1C1C1E','#3B2314','#6B3E1D','#A65E2E','#D9B36C','#C0392B'];
+  var EYE_COLORS    = ['#4B2E1E','#2E5B3E','#2A4B7C','#8A5A2E','#1C1C1E','#7C4B94'];
+  var TOP_COLORS    = ['#3B82C4','#C0392B','#2FA36B','#E1A730','#8E5DC1','#F1EDE4'];
+  var BOTTOM_COLORS = ['#2B2E36','#3B4A6B','#8A7B5C','#4A4E58','#F1EDE4','#4F5A3A'];
+  var SHOES_COLORS  = ['#F1EDE4','#1C1C1E','#C0392B','#2A3A5C','#6B4226','#8A8F98'];
+
+  var HAIRSTYLES = [
+    { value:'bald', label:'Bald' }, { value:'buzz', label:'Buzz' }, { value:'short', label:'Short' },
+    { value:'long', label:'Long' }, { value:'ponytail', label:'Ponytail' }, { value:'mohawk', label:'Mohawk' }
+  ];
+  var MOUTH_STYLES = [
+    { value:'neutral', label:'Neutral' }, { value:'smile', label:'Smile' }, { value:'surprised', label:'Surprised' }
+  ];
+  var TOP_STYLES = [
+    { value:'tshirt', label:'T-shirt' }, { value:'tanktop', label:'Tank top' },
+    { value:'longsleeve', label:'Long sleeve' }, { value:'jacket', label:'Jacket' }
+  ];
+  var BOTTOM_STYLES = [
+    { value:'shorts', label:'Shorts' }, { value:'pants', label:'Pants' }, { value:'skirt', label:'Skirt' }
+  ];
+  var SHOES_STYLES = [
+    { value:'sneakers', label:'Sneakers' }, { value:'boots', label:'Boots' },
+    { value:'sandals', label:'Sandals' }, { value:'barefoot', label:'Barefoot' }
+  ];
+
+  var CAMERA_PRESETS = {
+    body:   { radius:3.4, beta:1.15, targetY:0.9 },
+    face:   { radius:1.05, beta:1.35, targetY:1.58 },
+    hair:   { radius:1.35, beta:1.20, targetY:1.62 },
+    outfit: { radius:2.6, beta:1.15, targetY:0.95 }
+  };
+
+  var DEFAULTS = {
+    height:1, build:1, skin:SKIN_COLORS[2],
+    faceWidth:1, eyeSize:1, eye:EYE_COLORS[0], mouth:'neutral',
+    hairstyle:'short', hair:HAIR_COLORS[1],
+    topStyle:'tshirt', topColor:TOP_COLORS[0],
+    bottomStyle:'pants', bottomColor:BOTTOM_COLORS[1],
+    shoesStyle:'sneakers', shoesColor:SHOES_COLORS[0]
+  };
+  var state = JSON.parse(JSON.stringify(DEFAULTS));
+
+  function hexToColor3(hex){ return BABYLON.Color3.FromHexString(hex); }
+
+  var canvas = document.getElementById('renderCanvas');
+  var engine = new BABYLON.Engine(canvas, true, { preserveDrawingBuffer:true, stencil:true });
+  var reduceMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  var camera;
+  var transition = null;
+
+  function goToPreset(name){
+    var preset = CAMERA_PRESETS[name];
+    transition = {
+      fromRadius: camera.radius, toRadius: preset.radius,
+      fromBeta: camera.beta, toBeta: preset.beta,
+      fromTargetY: camera.target.y, toTargetY: preset.targetY,
+      frame: 0, duration: reduceMotion ? 1 : 40
+    };
+  }
+
+  function buildScene(){
+    var scene = new BABYLON.Scene(engine);
+    scene.clearColor = new BABYLON.Color4(0,0,0,0);
+
+    camera = new BABYLON.ArcRotateCamera('camera', -Math.PI/2, CAMERA_PRESETS.body.beta, CAMERA_PRESETS.body.radius, new BABYLON.Vector3(0, CAMERA_PRESETS.body.targetY, 0), scene);
+    camera.attachControl(canvas, true);
+    camera.lowerRadiusLimit = 0.9;
+    camera.upperRadiusLimit = 5.5;
+    camera.wheelPrecision = 60;
+    camera.pinchPrecision = 120;
+    camera.panningSensibility = 0;
+    camera.lowerBetaLimit = 0.5;
+    camera.upperBetaLimit = 1.5;
+
+    canvas.addEventListener('pointerdown', function(){ transition = null; }, { passive:true });
+
+    if (!reduceMotion){
+      camera.useAutoRotationBehavior = true;
+      camera.autoRotationBehavior.idleRotationSpeed = 0.15;
+      camera.autoRotationBehavior.idleRotationWaitTime = 3000;
+    }
+
+    scene.onBeforeRenderObservable.add(function(){
+      if (!transition) return;
+      transition.frame++;
+      var t = Math.min(transition.frame / transition.duration, 1);
+      var e = 1 - Math.pow(1 - t, 3);
+      camera.radius = transition.fromRadius + (transition.toRadius - transition.fromRadius) * e;
+      camera.beta = transition.fromBeta + (transition.toBeta - transition.fromBeta) * e;
+      camera.target.y = transition.fromTargetY + (transition.toTargetY - transition.fromTargetY) * e;
+      if (t >= 1) transition = null;
+    });
+
+    var hemi = new BABYLON.HemisphericLight('hemi', new BABYLON.Vector3(0,1,0.2), scene);
+    hemi.intensity = 0.75;
+    hemi.groundColor = new BABYLON.Color3(0.12,0.11,0.16);
+    var key = new BABYLON.DirectionalLight('key', new BABYLON.Vector3(-0.4,-1,0.5), scene);
+    key.intensity = 0.9;
+
+    var stage = BABYLON.MeshBuilder.CreateDisc('stage', { radius:1.05, tessellation:64 }, scene);
+    stage.rotation.x = Math.PI/2;
+    stage.position.y = 0.001;
+    var stageMat = new BABYLON.StandardMaterial('stageMat', scene);
+    stageMat.diffuseColor = new BABYLON.Color3(0.14,0.16,0.2);
+    stageMat.emissiveColor = new BABYLON.Color3(0.05,0.045,0.02);
+    stageMat.specularColor = new BABYLON.Color3(0,0,0);
+    stage.material = stageMat;
+
+    var skinMat = new BABYLON.StandardMaterial('skinMat', scene); skinMat.specularColor = new BABYLON.Color3(0.05,0.05,0.05);
+    var hairMat = new BABYLON.StandardMaterial('hairMat', scene); hairMat.specularColor = new BABYLON.Color3(0.1,0.1,0.1);
+    var eyeMat = new BABYLON.StandardMaterial('eyeMat', scene); eyeMat.specularColor = new BABYLON.Color3(0.2,0.2,0.2);
+    var pupilMat = new BABYLON.StandardMaterial('pupilMat', scene);
+    pupilMat.diffuseColor = new BABYLON.Color3(0.08,0.08,0.08); pupilMat.specularColor = new BABYLON.Color3(0.3,0.3,0.3);
+    var mouthMat = new BABYLON.StandardMaterial('mouthMat', scene);
+    mouthMat.diffuseColor = new BABYLON.Color3(0.55,0.29,0.32); mouthMat.specularColor = new BABYLON.Color3(0,0,0);
+    var topMat = new BABYLON.StandardMaterial('topMat', scene); topMat.specularColor = new BABYLON.Color3(0.04,0.04,0.04);
+    var bottomMat = new BABYLON.StandardMaterial('bottomMat', scene); bottomMat.specularColor = new BABYLON.Color3(0.04,0.04,0.04);
+    var shoesMat = new BABYLON.StandardMaterial('shoesMat', scene); shoesMat.specularColor = new BABYLON.Color3(0.08,0.08,0.08);
+
+    var root = new BABYLON.TransformNode('avatarRoot', scene);
+
+    function part(name, mesh, mat, x, y, z){
+      mesh.material = mat; mesh.position.set(x, y, z); mesh.parent = root;
+      return mesh;
+    }
+
+    // ---- head + face ----
+    var head = part('head', BABYLON.MeshBuilder.CreateSphere('head', { diameter:0.30, segments:20 }, scene), skinMat, 0, 1.58, 0);
+    var eyeL = part('eyeL', BABYLON.MeshBuilder.CreateSphere('eyeL', { diameter:0.045, segments:12 }, scene), eyeMat, 0.055, 1.595, -0.135);
+    var eyeR = part('eyeR', BABYLON.MeshBuilder.CreateSphere('eyeR', { diameter:0.045, segments:12 }, scene), eyeMat, -0.055, 1.595, -0.135);
+    var pupilL = part('pupilL', BABYLON.MeshBuilder.CreateSphere('pupilL', { diameter:0.018, segments:8 }, scene), pupilMat, 0.055, 1.595, -0.148);
+    var pupilR = part('pupilR', BABYLON.MeshBuilder.CreateSphere('pupilR', { diameter:0.018, segments:8 }, scene), pupilMat, -0.055, 1.595, -0.148);
+    part('browL', BABYLON.MeshBuilder.CreateBox('browL', { width:0.05, height:0.012, depth:0.02 }, scene), hairMat, 0.055, 1.645, -0.135);
+    part('browR', BABYLON.MeshBuilder.CreateBox('browR', { width:0.05, height:0.012, depth:0.02 }, scene), hairMat, -0.055, 1.645, -0.135);
+    var eyeScaleParts = [eyeL, eyeR, pupilL, pupilR];
+
+    var mouthGroup = new BABYLON.TransformNode('mouthGroup', scene); mouthGroup.parent = root;
+    function buildMouth(style){
+      mouthGroup.getChildMeshes().forEach(function(m){ m.dispose(); });
+      var mesh;
+      if (style === 'smile'){
+        var pts = [-0.035,-0.017,0,0.017,0.035].map(function(x, i){
+          var lift = [0.011,0.004,0,0.004,0.011][i];
+          return new BABYLON.Vector3(x, lift, 0);
+        });
+        mesh = BABYLON.MeshBuilder.CreateTube('mouth', { path: pts, radius:0.006, tessellation:8, cap: BABYLON.Mesh.CAP_ALL }, scene);
+      } else if (style === 'surprised'){
+        mesh = BABYLON.MeshBuilder.CreateTorus('mouth', { diameter:0.05, thickness:0.014, tessellation:20 }, scene);
+        mesh.rotation.x = Math.PI/2;
+      } else {
+        mesh = BABYLON.MeshBuilder.CreateBox('mouth', { width:0.05, height:0.012, depth:0.012 }, scene);
+      }
+      mesh.material = mouthMat; mesh.position.set(0, 1.515, -0.125); mesh.parent = mouthGroup;
+    }
+
+    // ---- hair ----
+    var hairGroup = new BABYLON.TransformNode('hairGroup', scene); hairGroup.parent = root;
+    function dome(name, diam, scaleY, y, z){
+      var m = BABYLON.MeshBuilder.CreateSphere(name, { diameter:diam, segments:18 }, scene);
+      m.scaling.y = scaleY; m.position.set(0, y, z); return m;
+    }
+    function buildHair(style){
+      hairGroup.getChildMeshes().forEach(function(m){ m.dispose(); });
+      var meshes = [];
+      if (style === 'buzz'){ meshes.push(dome('hairCap', 0.32, 0.82, 1.615, -0.02)); }
+      else if (style === 'short'){ meshes.push(dome('hairCap', 0.36, 0.9, 1.62, -0.03)); }
+      else if (style === 'long'){
+        meshes.push(dome('hairCap', 0.36, 0.9, 1.62, -0.03));
+        var back = BABYLON.MeshBuilder.CreateBox('hairBack', { width:0.22, height:0.46, depth:0.09 }, scene);
+        back.position.set(0, 1.34, 0.14); meshes.push(back);
+      } else if (style === 'ponytail'){
+        meshes.push(dome('hairCap', 0.32, 0.82, 1.615, -0.02));
+        var shaft = BABYLON.MeshBuilder.CreateCylinder('ponytailShaft', { height:0.34, diameterTop:0.09, diameterBottom:0.05 }, scene);
+        shaft.position.set(0, 1.40, 0.17); meshes.push(shaft);
+        var tip = BABYLON.MeshBuilder.CreateSphere('ponytailTip', { diameter:0.07 }, scene);
+        tip.position.set(0, 1.225, 0.17); meshes.push(tip);
+      } else if (style === 'mohawk'){
+        var ridge = BABYLON.MeshBuilder.CreateBox('mohawkRidge', { width:0.05, height:0.13, depth:0.32 }, scene);
+        ridge.position.set(0, 1.74, -0.01); meshes.push(ridge);
+      }
+      meshes.forEach(function(m){ m.material = hairMat; m.parent = hairGroup; });
+    }
+
+    // ---- body rig ----
+    var torso = part('torso', BABYLON.MeshBuilder.CreateCapsule('torso', { height:0.55, radius:0.17 }, scene), skinMat, 0, 1.155, 0);
+    var lUpperArm = part('lUpperArm', BABYLON.MeshBuilder.CreateCylinder('lUpperArm', { height:0.32, diameterTop:0.11, diameterBottom:0.10 }, scene), skinMat, 0.24, 1.24, 0);
+    var rUpperArm = part('rUpperArm', BABYLON.MeshBuilder.CreateCylinder('rUpperArm', { height:0.32, diameterTop:0.11, diameterBottom:0.10 }, scene), skinMat, -0.24, 1.24, 0);
+    var lForearm  = part('lForearm',  BABYLON.MeshBuilder.CreateCylinder('lForearm',  { height:0.30, diameterTop:0.10, diameterBottom:0.085 }, scene), skinMat, 0.24, 0.93, 0);
+    var rForearm  = part('rForearm',  BABYLON.MeshBuilder.CreateCylinder('rForearm',  { height:0.30, diameterTop:0.10, diameterBottom:0.085 }, scene), skinMat, -0.24, 0.93, 0);
+    part('lHand', BABYLON.MeshBuilder.CreateSphere('lHand', { diameter:0.11 }, scene), skinMat, 0.24, 0.73, 0);
+    part('rHand', BABYLON.MeshBuilder.CreateSphere('rHand', { diameter:0.11 }, scene), skinMat, -0.24, 0.73, 0);
+    var lThigh = part('lThigh', BABYLON.MeshBuilder.CreateCylinder('lThigh', { height:0.40, diameterTop:0.20, diameterBottom:0.17 }, scene), skinMat, 0.10, 0.68, 0);
+    var rThigh = part('rThigh', BABYLON.MeshBuilder.CreateCylinder('rThigh', { height:0.40, diameterTop:0.20, diameterBottom:0.17 }, scene), skinMat, -0.10, 0.68, 0);
+    var lShin  = part('lShin',  BABYLON.MeshBuilder.CreateCylinder('lShin',  { height:0.42, diameterTop:0.16, diameterBottom:0.12 }, scene), skinMat, 0.10, 0.27, 0);
+    var rShin  = part('rShin',  BABYLON.MeshBuilder.CreateCylinder('rShin',  { height:0.42, diameterTop:0.16, diameterBottom:0.12 }, scene), skinMat, -0.10, 0.27, 0);
+    part('lFoot', BABYLON.MeshBuilder.CreateBox('lFoot', { width:0.11, height:0.07, depth:0.20 }, scene), skinMat, 0.10, 0.035, 0.04);
+    part('rFoot', BABYLON.MeshBuilder.CreateBox('rFoot', { width:0.11, height:0.07, depth:0.20 }, scene), skinMat, -0.10, 0.035, 0.04);
+
+    var bodyBuildParts = [torso, lUpperArm, rUpperArm, lForearm, rForearm, lThigh, rThigh, lShin, rShin];
+
+    // ---- clothing: top ----
+    var topGroup = new BABYLON.TransformNode('topGroup', scene); topGroup.parent = root;
+    function buildTop(style){
+      topGroup.getChildMeshes().forEach(function(m){ m.dispose(); });
+      var meshes = [];
+      if (style === 'tanktop'){
+        var body = BABYLON.MeshBuilder.CreateCapsule('topBody', { height:0.26, radius:0.175 }, scene);
+        body.position.set(0, 1.32, 0); meshes.push(body);
+      } else if (style === 'longsleeve' || style === 'jacket'){
+        var bulky = style === 'jacket';
+        var body2 = BABYLON.MeshBuilder.CreateCapsule('topBody', bulky ? { height:0.40, radius:0.205 } : { height:0.34, radius:0.185 }, scene);
+        body2.position.set(0, bulky ? 1.26 : 1.28, 0); meshes.push(body2);
+        [0.24,-0.24].forEach(function(x){
+          var su = BABYLON.MeshBuilder.CreateCylinder('sleeveUpper', bulky ? { height:0.34, diameterTop:0.135, diameterBottom:0.125 } : { height:0.33, diameterTop:0.115, diameterBottom:0.105 }, scene);
+          su.position.set(x, 1.24, 0); meshes.push(su);
+          var sf = BABYLON.MeshBuilder.CreateCylinder('sleeveForearm', bulky ? { height:0.32, diameterTop:0.125, diameterBottom:0.105 } : { height:0.31, diameterTop:0.105, diameterBottom:0.09 }, scene);
+          sf.position.set(x, 0.93, 0); meshes.push(sf);
+        });
+      } else {
+        var tshirt = BABYLON.MeshBuilder.CreateCapsule('topBody', { height:0.34, radius:0.185 }, scene);
+        tshirt.position.set(0, 1.28, 0); meshes.push(tshirt);
+      }
+      meshes.forEach(function(m){ m.material = topMat; m.parent = topGroup; });
+    }
+
+    // ---- clothing: bottom ----
+    var bottomGroup = new BABYLON.TransformNode('bottomGroup', scene); bottomGroup.parent = root;
+    function buildBottom(style){
+      bottomGroup.getChildMeshes().forEach(function(m){ m.dispose(); });
+      var meshes = [];
+      if (style === 'shorts'){
+        [0.10,-0.10].forEach(function(x){
+          var s = BABYLON.MeshBuilder.CreateCylinder('shorts', { height:0.22, diameterTop:0.205, diameterBottom:0.19 }, scene);
+          s.position.set(x, 0.78, 0); meshes.push(s);
+        });
+      } else if (style === 'skirt'){
+        var skirt = BABYLON.MeshBuilder.CreateCylinder('skirt', { height:0.32, diameterTop:0.36, diameterBottom:0.52 }, scene);
+        skirt.position.set(0, 0.80, 0); meshes.push(skirt);
+      } else {
+        [0.10,-0.10].forEach(function(x){
+          var pt = BABYLON.MeshBuilder.CreateCylinder('pantsThigh', { height:0.42, diameterTop:0.21, diameterBottom:0.18 }, scene);
+          pt.position.set(x, 0.68, 0); meshes.push(pt);
+          var ps = BABYLON.MeshBuilder.CreateCylinder('pantsShin', { height:0.44, diameterTop:0.18, diameterBottom:0.135 }, scene);
+          ps.position.set(x, 0.27, 0); meshes.push(ps);
+        });
+      }
+      meshes.forEach(function(m){ m.material = bottomMat; m.parent = bottomGroup; });
+    }
+
+    // ---- clothing: shoes ----
+    var shoesGroup = new BABYLON.TransformNode('shoesGroup', scene); shoesGroup.parent = root;
+    function buildShoes(style){
+      shoesGroup.getChildMeshes().forEach(function(m){ m.dispose(); });
+      var meshes = [];
+      if (style === 'boots'){
+        [0.10,-0.10].forEach(function(x){
+          var ankle = BABYLON.MeshBuilder.CreateCylinder('bootAnkle', { height:0.18, diameterTop:0.095, diameterBottom:0.105 }, scene);
+          ankle.position.set(x, 0.10, 0); meshes.push(ankle);
+          var sole = BABYLON.MeshBuilder.CreateBox('bootSole', { width:0.13, height:0.06, depth:0.22 }, scene);
+          sole.position.set(x, 0.03, 0.03); meshes.push(sole);
+        });
+      } else if (style === 'sandals'){
+        [0.10,-0.10].forEach(function(x){
+          var sole2 = BABYLON.MeshBuilder.CreateBox('sandalSole', { width:0.12, height:0.025, depth:0.21 }, scene);
+          sole2.position.set(x, 0.015, 0.03); meshes.push(sole2);
+        });
+      } else if (style === 'sneakers'){
+        [0.10,-0.10].forEach(function(x){
+          var sneaker = BABYLON.MeshBuilder.CreateBox('sneaker', { width:0.13, height:0.08, depth:0.22 }, scene);
+          sneaker.position.set(x, 0.04, 0.03); meshes.push(sneaker);
+        });
+      }
+      // 'barefoot' → no meshes, bare skin feet already show
+      meshes.forEach(function(m){ m.material = shoesMat; m.parent = shoesGroup; });
+    }
+
+    buildHair(state.hairstyle);
+    buildMouth(state.mouth);
+    buildTop(state.topStyle);
+    buildBottom(state.bottomStyle);
+    buildShoes(state.shoesStyle);
+
+    return {
+      scene: scene, root: root, head: head,
+      bodyBuildParts: bodyBuildParts,
+      eyeScaleParts: eyeScaleParts,
+      topGroup: topGroup, bottomGroup: bottomGroup, shoesGroup: shoesGroup,
+      buildHair: buildHair, buildMouth: buildMouth,
+      buildTop: buildTop, buildBottom: buildBottom, buildShoes: buildShoes,
+      mats: { skin: skinMat, hair: hairMat, eye: eyeMat, top: topMat, bottom: bottomMat, shoes: shoesMat }
+    };
+  }
+
+  var avatar = buildScene();
+
+  function applyColors(){
+    avatar.mats.skin.diffuseColor = hexToColor3(state.skin);
+    avatar.mats.hair.diffuseColor = hexToColor3(state.hair);
+    avatar.mats.eye.diffuseColor = hexToColor3(state.eye);
+    avatar.mats.top.diffuseColor = hexToColor3(state.topColor);
+    avatar.mats.bottom.diffuseColor = hexToColor3(state.bottomColor);
+    avatar.mats.shoes.diffuseColor = hexToColor3(state.shoesColor);
+  }
+  function applyHeight(){ avatar.root.scaling.y = state.height; }
+  function applyBuild(){
+    var all = avatar.bodyBuildParts
+      .concat(avatar.topGroup.getChildMeshes())
+      .concat(avatar.bottomGroup.getChildMeshes())
+      .concat(avatar.shoesGroup.getChildMeshes());
+    all.forEach(function(m){ m.scaling.x = state.build; m.scaling.z = state.build; });
+  }
+  function applyFaceWidth(){ avatar.head.scaling.x = state.faceWidth; avatar.head.scaling.z = state.faceWidth; }
+  function applyEyeSize(){ avatar.eyeScaleParts.forEach(function(m){ m.scaling.setAll(state.eyeSize); }); }
+
+  function applyAll(){
+    applyColors(); applyHeight(); applyFaceWidth(); applyEyeSize();
+    avatar.buildHair(state.hairstyle);
+    avatar.buildMouth(state.mouth);
+    avatar.buildTop(state.topStyle);
+    avatar.buildBottom(state.bottomStyle);
+    avatar.buildShoes(state.shoesStyle);
+    applyBuild();
+  }
+  applyAll();
+
+  engine.runRenderLoop(function(){ avatar.scene.render(); });
+  window.addEventListener('resize', function(){ engine.resize(); });
+
+  // ---- tabs ----
+  var tabButtons = Array.prototype.slice.call(document.querySelectorAll('.tab'));
+  var tabPanels = Array.prototype.slice.call(document.querySelectorAll('.tab-panel'));
+  tabButtons.forEach(function(btn){
+    btn.addEventListener('click', function(){
+      var name = btn.getAttribute('data-tab');
+      tabButtons.forEach(function(b){ b.classList.toggle('active', b === btn); });
+      tabPanels.forEach(function(p){ p.classList.toggle('active', p.getAttribute('data-panel') === name); });
+      goToPreset(name);
+    });
+  });
+
+  // ---- other UI wiring ----
+  var nameInput = document.getElementById('nameInput');
+  var nameHeading = document.getElementById('nameHeading');
+  nameInput.addEventListener('input', function(e){
+    var v = e.target.value.trim();
+    nameHeading.textContent = 'Meet ' + (v || 'your character');
+  });
+
+  document.getElementById('heightSlider').addEventListener('input', function(e){ state.height = parseFloat(e.target.value); applyHeight(); });
+  document.getElementById('buildSlider').addEventListener('input', function(e){ state.build = parseFloat(e.target.value); applyBuild(); });
+  document.getElementById('faceWidthSlider').addEventListener('input', function(e){ state.faceWidth = parseFloat(e.target.value); applyFaceWidth(); });
+  document.getElementById('eyeSizeSlider').addEventListener('input', function(e){ state.eyeSize = parseFloat(e.target.value); applyEyeSize(); });
+
+  function buildSwatchRow(containerId, colors, stateKey, applyFn){
+    var container = document.getElementById(containerId);
+    container.innerHTML = '';
+    colors.forEach(function(hex){
+      var btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'swatch' + (hex === state[stateKey] ? ' active' : '');
+      btn.style.background = hex;
+      btn.setAttribute('aria-label', stateKey + ' ' + hex);
+      btn.addEventListener('click', function(){
+        state[stateKey] = hex;
+        Array.prototype.forEach.call(container.children, function(c){ c.classList.remove('active'); });
+        btn.classList.add('active');
+        applyFn();
+      });
+      container.appendChild(btn);
+    });
+  }
+
+  function buildPillRow(containerId, options, stateKey, applyFn){
+    var container = document.getElementById(containerId);
+    container.innerHTML = '';
+    options.forEach(function(opt){
+      var btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'pill' + (opt.value === state[stateKey] ? ' active' : '');
+      btn.textContent = opt.label;
+      btn.addEventListener('click', function(){
+        state[stateKey] = opt.value;
+        Array.prototype.forEach.call(container.children, function(c){ c.classList.remove('active'); });
+        btn.classList.add('active');
+        applyFn();
+        applyBuild();
+      });
+      container.appendChild(btn);
+    });
+  }
+
+  function refreshAllControls(){
+    buildSwatchRow('skinSwatches', SKIN_COLORS, 'skin', applyColors);
+    buildSwatchRow('hairSwatches', HAIR_COLORS, 'hair', applyColors);
+    buildSwatchRow('eyeSwatches', EYE_COLORS, 'eye', applyColors);
+    buildSwatchRow('topSwatches', TOP_COLORS, 'topColor', applyColors);
+    buildSwatchRow('bottomSwatches', BOTTOM_COLORS, 'bottomColor', applyColors);
+    buildSwatchRow('shoesSwatches', SHOES_COLORS, 'shoesColor', applyColors);
+    buildPillRow('hairstylePills', HAIRSTYLES, 'hairstyle', function(){ avatar.buildHair(state.hairstyle); });
+    buildPillRow('mouthPills', MOUTH_STYLES, 'mouth', function(){ avatar.buildMouth(state.mouth); });
+    buildPillRow('topPills', TOP_STYLES, 'topStyle', function(){ avatar.buildTop(state.topStyle); });
+    buildPillRow('bottomPills', BOTTOM_STYLES, 'bottomStyle', function(){ avatar.buildBottom(state.bottomStyle); });
+    buildPillRow('shoesPills', SHOES_STYLES, 'shoesStyle', function(){ avatar.buildShoes(state.shoesStyle); });
+  }
+  refreshAllControls();
+
+  function syncSliderDom(){
+    document.getElementById('heightSlider').value = state.height;
+    document.getElementById('buildSlider').value = state.build;
+    document.getElementById('faceWidthSlider').value = state.faceWidth;
+    document.getElementById('eyeSizeSlider').value = state.eyeSize;
+  }
+
+  document.getElementById('randomizeBtn').addEventListener('click', function(){
+    state.height = +(0.85 + Math.random() * 0.30).toFixed(2);
+    state.build  = +(0.80 + Math.random() * 0.50).toFixed(2);
+    state.faceWidth = +(0.85 + Math.random() * 0.30).toFixed(2);
+    state.eyeSize = +(0.7 + Math.random() * 0.70).toFixed(2);
+    state.skin   = SKIN_COLORS[Math.floor(Math.random() * SKIN_COLORS.length)];
+    state.hair   = HAIR_COLORS[Math.floor(Math.random() * HAIR_COLORS.length)];
+    state.eye    = EYE_COLORS[Math.floor(Math.random() * EYE_COLORS.length)];
+    state.hairstyle = HAIRSTYLES[Math.floor(Math.random() * HAIRSTYLES.length)].value;
+    state.mouth = MOUTH_STYLES[Math.floor(Math.random() * MOUTH_STYLES.length)].value;
+    state.topStyle = TOP_STYLES[Math.floor(Math.random() * TOP_STYLES.length)].value;
+    state.topColor = TOP_COLORS[Math.floor(Math.random() * TOP_COLORS.length)];
+    state.bottomStyle = BOTTOM_STYLES[Math.floor(Math.random() * BOTTOM_STYLES.length)].value;
+    state.bottomColor = BOTTOM_COLORS[Math.floor(Math.random() * BOTTOM_COLORS.length)];
+    state.shoesStyle = SHOES_STYLES[Math.floor(Math.random() * SHOES_STYLES.length)].value;
+    state.shoesColor = SHOES_COLORS[Math.floor(Math.random() * SHOES_COLORS.length)];
+    syncSliderDom();
+    applyAll();
+    refreshAllControls();
+  });
+
+  document.getElementById('resetBtn').addEventListener('click', function(){
+    state = JSON.parse(JSON.stringify(DEFAULTS));
+    syncSliderDom();
+    applyAll();
+    refreshAllControls();
+  });
+
+  // ---- account / save / load (Phase 5 backend) ----
+  // Local files (and localhost) talk to the local dev server; once this
+  // page is actually deployed and served from the same domain as the API,
+  // same-origin requests just work automatically.
+  var API_BASE = (window.location.protocol === 'file:' || window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1')
+    ? 'http://localhost:4000'
+    : window.location.origin;
+  var authToken = null;
+  var authEmail = null;
+
+  var loggedOutView = document.getElementById('loggedOutView');
+  var loggedInView = document.getElementById('loggedInView');
+  var accountStatus = document.getElementById('accountStatus');
+  var signedInAs = document.getElementById('signedInAs');
+  var savedList = document.getElementById('savedList');
+
+  function setStatus(message, kind){
+    accountStatus.textContent = message || '';
+    accountStatus.className = 'account-status' + (kind ? ' ' + kind : '');
+  }
+
+  async function apiCall(path, options){
+    var res = await fetch(API_BASE + path, options);
+    var data = null;
+    try { data = await res.json(); } catch (e) { /* no body */ }
+    if (!res.ok){
+      throw new Error((data && data.error) || ('Request failed (' + res.status + ')'));
+    }
+    return data;
+  }
+
+  function showLoggedIn(email){
+    authEmail = email;
+    signedInAs.textContent = 'Signed in as ' + email;
+    loggedOutView.style.display = 'none';
+    loggedInView.style.display = 'block';
+    refreshSavedList();
+  }
+
+  function showLoggedOut(){
+    authToken = null;
+    authEmail = null;
+    loggedOutView.style.display = 'block';
+    loggedInView.style.display = 'none';
+    savedList.innerHTML = '';
+  }
+
+  document.getElementById('registerBtn').addEventListener('click', async function(){
+    var email = document.getElementById('authEmail').value.trim();
+    var password = document.getElementById('authPassword').value;
+    setStatus('Creating account…');
+    try {
+      var data = await apiCall('/auth/register', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ email: email, password: password })
+      });
+      authToken = data.token;
+      setStatus('Account created.', 'ok');
+      showLoggedIn(data.user.email);
+    } catch (err) {
+      setStatus(err.message, 'err');
+    }
+  });
+
+  document.getElementById('loginBtn').addEventListener('click', async function(){
+    var email = document.getElementById('authEmail').value.trim();
+    var password = document.getElementById('authPassword').value;
+    setStatus('Logging in…');
+    try {
+      var data = await apiCall('/auth/login', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ email: email, password: password })
+      });
+      authToken = data.token;
+      setStatus('Logged in.', 'ok');
+      showLoggedIn(data.user.email);
+    } catch (err) {
+      setStatus(err.message, 'err');
+    }
+  });
+
+  document.getElementById('signOutBtn').addEventListener('click', function(){
+    showLoggedOut();
+    setStatus('Signed out.');
+  });
+
+  document.getElementById('saveCharBtn').addEventListener('click', async function(){
+    setStatus('Saving…');
+    try {
+      await apiCall('/characters', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + authToken },
+        body: JSON.stringify({ name: nameInput.value.trim() || 'Unnamed', appearance: state })
+      });
+      setStatus('Saved "' + (nameInput.value.trim() || 'Unnamed') + '".', 'ok');
+      refreshSavedList();
+      document.getElementById('enterMallRow').style.display = 'block';
+      document.getElementById('enterMallLink').href = 'mall.html?token=' + encodeURIComponent(authToken);
+    } catch (err) {
+      setStatus(err.message, 'err');
+    }
+  });
+
+  async function refreshSavedList(){
+    try {
+      var characters = await apiCall('/characters', {
+        headers: { 'Authorization': 'Bearer ' + authToken }
+      });
+      var enterMallRow = document.getElementById('enterMallRow');
+      if (characters.length > 0){
+        enterMallRow.style.display = 'block';
+        document.getElementById('enterMallLink').href = 'mall.html?token=' + encodeURIComponent(authToken);
+      } else {
+        enterMallRow.style.display = 'none';
+      }
+      savedList.innerHTML = '';
+      if (characters.length === 0){
+        savedList.innerHTML = '<span class="account-status">No saved characters yet.</span>';
+        return;
+      }
+      characters.forEach(function(character){
+        var row = document.createElement('div');
+        row.className = 'saved-item';
+        var label = document.createElement('span');
+        label.textContent = character.name;
+        var loadBtn = document.createElement('button');
+        loadBtn.type = 'button';
+        loadBtn.textContent = 'Load';
+        loadBtn.addEventListener('click', function(){
+          state = Object.assign({}, DEFAULTS, character.appearance);
+          nameInput.value = character.name;
+          nameHeading.textContent = 'Meet ' + character.name;
+          syncSliderDom();
+          applyAll();
+          refreshAllControls();
+          setStatus('Loaded "' + character.name + '".', 'ok');
+        });
+        row.appendChild(label);
+        row.appendChild(loadBtn);
+        savedList.appendChild(row);
+      });
+    } catch (err) {
+      setStatus(err.message, 'err');
+    }
+  }
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,429 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Store Owner Portal — Phase 7</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,600&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg:#12141a; --panel:#1c1f27; --panel-border:#2a2e38;
+    --text:#f1ede4; --text-muted:#9aa0ac;
+    --accent:#c9a227; --accent-soft:rgba(201,162,39,0.16);
+  }
+  *{box-sizing:border-box;}
+  html,body{margin:0;padding:0;background:var(--bg);color:var(--text);font-family:'Inter',system-ui,sans-serif;}
+  #app{max-width:560px;margin:0 auto;min-height:100vh;padding:24px 20px 40px;}
+  .kicker{font-size:11px;font-weight:600;letter-spacing:.14em;color:var(--accent);text-transform:uppercase;margin-bottom:6px;}
+  h1{font-family:'Fraunces',serif;font-weight:600;font-size:26px;margin:0 0 4px;}
+  .subcaption{font-size:12.5px;color:var(--text-muted);margin:0 0 20px;line-height:1.4;}
+
+  .card{background:var(--panel);border:1px solid var(--panel-border);border-radius:16px;padding:18px;margin-bottom:16px;}
+  .field-label{display:block;font-size:12px;font-weight:600;color:var(--text-muted);text-transform:uppercase;letter-spacing:.06em;margin-bottom:6px;}
+  input[type="text"],input[type="email"],input[type="password"],input[type="number"],select{
+    width:100%;background:#151821;border:1px solid var(--panel-border);border-radius:10px;
+    padding:10px 11px;color:var(--text);font-family:'Inter',sans-serif;font-size:14px;margin-bottom:10px;
+  }
+  input:focus,select:focus{outline:2px solid var(--accent);outline-offset:1px;}
+  .row{display:flex;gap:10px;}
+  .row > *{flex:1;}
+  .btn{padding:10px 14px;border-radius:10px;font-family:'Inter',sans-serif;font-size:13.5px;font-weight:600;cursor:pointer;border:1px solid var(--panel-border);background:transparent;color:var(--text);}
+  .btn:hover{border-color:var(--accent);}
+  .btn-primary{background:var(--accent-soft);border-color:var(--accent);color:var(--accent);}
+  .swatches{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px;}
+  .swatch{width:28px;height:28px;border-radius:50%;border:2px solid transparent;cursor:pointer;}
+  .swatch.active{border-color:var(--accent);box-shadow:0 0 0 3px var(--accent-soft);}
+
+  .status-msg{font-size:12.5px;color:var(--text-muted);margin-top:8px;}
+  .status-msg.ok{color:#3FA796;}
+  .status-msg.err{color:#E2725B;}
+
+  .store-block{border-top:1px solid var(--panel-border);padding-top:14px;margin-top:14px;}
+  .store-title{font-family:'Fraunces',serif;font-size:17px;font-weight:600;display:flex;align-items:center;gap:8px;}
+  .store-dot{width:12px;height:12px;border-radius:50%;flex:none;}
+  .item-row{display:flex;align-items:center;justify-content:space-between;gap:10px;background:#151821;border:1px solid var(--panel-border);border-radius:10px;padding:9px 12px;margin-bottom:8px;}
+  .item-swatch{width:12px;height:12px;border-radius:50%;flex:none;border:1px solid rgba(255,255,255,0.2);}
+  .item-name{font-size:13.5px;flex:1;}
+  .item-meta{font-size:11px;color:var(--text-muted);}
+  .item-price{font-size:13px;font-weight:600;color:var(--accent);}
+  .item-del{background:none;border:none;color:#E2725B;font-size:12px;font-weight:600;cursor:pointer;padding:4px 8px;}
+
+  .site-nav{display:flex;gap:6px;background:#151821;padding:4px;border-radius:12px;margin-bottom:18px;}
+  .site-nav a{flex:1;text-align:center;padding:9px 6px;border-radius:9px;text-decoration:none;color:var(--text-muted);font-family:'Inter',sans-serif;font-size:12.5px;font-weight:600;}
+  .site-nav a:hover{color:var(--text);}
+  .site-nav a.active{background:var(--accent);color:#12141a;}
+</style>
+</head>
+<body>
+<div id="app">
+<nav class="site-nav">
+  <a href="avatar.html">Avatar</a>
+  <a href="mall.html">Mall</a>
+  <a href="store-portal.html" class="active">My Store</a>
+</nav>
+  <div class="kicker">Store Owner Portal</div>
+  <h1>Manage Your Storefront</h1>
+  <p class="subcaption">Register or log in with a store owner account to claim a storefront in the mall and manage its product catalog.</p>
+
+  <div class="card" id="authCard">
+    <span class="field-label">Email</span>
+    <input id="authEmail" type="email" placeholder="you@yourshop.com" autocomplete="username" />
+    <span class="field-label">Password</span>
+    <input id="authPassword" type="password" placeholder="8+ characters" autocomplete="current-password" />
+    <div class="row">
+      <button id="registerBtn" class="btn">Register as store owner</button>
+      <button id="loginBtn" class="btn btn-primary">Log in</button>
+    </div>
+    <div class="status-msg" id="authStatus"></div>
+  </div>
+
+  <div id="portalCard" style="display:none;">
+    <div class="card">
+      <div class="row" style="align-items:center;">
+        <span id="signedInAs" style="font-size:13px;color:var(--text-muted);"></span>
+        <button id="signOutBtn" class="btn" style="flex:none;">Sign out</button>
+      </div>
+    </div>
+
+    <div class="card">
+      <span class="field-label">Create a new storefront</span>
+      <input id="newStoreName" type="text" placeholder="Store name" />
+      <select id="newStoreCategory">
+        <option value="clothing">Clothing</option>
+        <option value="shoes">Shoes</option>
+        <option value="beauty">Beauty</option>
+        <option value="accessories">Accessories</option>
+      </select>
+      <span class="field-label">Accent color</span>
+      <div class="swatches" id="newStoreColorSwatches"></div>
+      <button id="createStoreBtn" class="btn btn-primary" style="width:100%;">Create storefront</button>
+      <div class="status-msg" id="createStoreStatus"></div>
+    </div>
+
+    <div id="myStores"></div>
+  </div>
+</div>
+
+<script>
+(function(){
+  // Local files (and localhost) talk to the local dev server; once this
+  // page is actually deployed and served from the same domain as the API,
+  // same-origin requests just work automatically.
+  var API_BASE = (window.location.protocol === 'file:' || window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1')
+    ? 'http://localhost:4000'
+    : window.location.origin;
+  var STORE_COLORS = ['#E2725B','#3FA796','#2C3E67','#D9A441','#6B4E71','#4A90D9'];
+  var TOP_STYLES = ['tshirt','tanktop','longsleeve','jacket'];
+  var BOTTOM_STYLES = ['shorts','pants','skirt'];
+  var SHOES_STYLES = ['sneakers','boots','sandals'];
+  var ITEM_COLORS = ['#F1EDE4','#1C1C1E','#3B82C4','#C0392B','#2FA36B','#D9A441','#6B4226','#8A8F98'];
+
+  var authToken = null;
+  var newStoreColor = STORE_COLORS[0];
+
+  var authCard = document.getElementById('authCard');
+  var portalCard = document.getElementById('portalCard');
+  var authStatus = document.getElementById('authStatus');
+  var signedInAs = document.getElementById('signedInAs');
+  var myStoresEl = document.getElementById('myStores');
+  var createStoreStatus = document.getElementById('createStoreStatus');
+
+  function setAuthStatus(msg, kind){
+    authStatus.textContent = msg || '';
+    authStatus.className = 'status-msg' + (kind ? ' ' + kind : '');
+  }
+
+  async function apiCall(path, options){
+    var res = await fetch(API_BASE + path, options || {});
+    var data = null;
+    try { data = await res.json(); } catch (e) { /* no body, e.g. 204 */ }
+    if (!res.ok) throw new Error((data && data.error) || ('Request failed (' + res.status + ')'));
+    return data;
+  }
+
+  function authHeaders(extra){
+    var headers = Object.assign({ Authorization: 'Bearer ' + authToken }, extra || {});
+    return headers;
+  }
+
+  // ---- swatches for new-store color ----
+  var swatchContainer = document.getElementById('newStoreColorSwatches');
+  STORE_COLORS.forEach(function(hex, i){
+    var btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'swatch' + (i === 0 ? ' active' : '');
+    btn.style.background = hex;
+    btn.addEventListener('click', function(){
+      newStoreColor = hex;
+      Array.prototype.forEach.call(swatchContainer.children, function(c){ c.classList.remove('active'); });
+      btn.classList.add('active');
+    });
+    swatchContainer.appendChild(btn);
+  });
+
+  async function doAuth(path){
+    var email = document.getElementById('authEmail').value.trim();
+    var password = document.getElementById('authPassword').value;
+    setAuthStatus(path === '/auth/register' ? 'Creating account…' : 'Logging in…');
+    try {
+      var data = await apiCall(path, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ email: email, password: password, role: 'store_owner' })
+      });
+      authToken = data.token;
+      showPortal(data.user.email);
+    } catch (err) {
+      setAuthStatus(err.message, 'err');
+    }
+  }
+
+  document.getElementById('registerBtn').addEventListener('click', function(){ doAuth('/auth/register'); });
+  document.getElementById('loginBtn').addEventListener('click', function(){ doAuth('/auth/login'); });
+  document.getElementById('signOutBtn').addEventListener('click', function(){
+    authToken = null;
+    portalCard.style.display = 'none';
+    authCard.style.display = 'block';
+    setAuthStatus('Signed out.');
+  });
+
+  function showPortal(email){
+    signedInAs.textContent = 'Signed in as ' + email;
+    authCard.style.display = 'none';
+    portalCard.style.display = 'block';
+    setAuthStatus('');
+    refreshMyStores();
+  }
+
+  document.getElementById('createStoreBtn').addEventListener('click', async function(){
+    var name = document.getElementById('newStoreName').value.trim();
+    var category = document.getElementById('newStoreCategory').value;
+    if (!name){
+      createStoreStatus.textContent = 'Enter a store name first.';
+      createStoreStatus.className = 'status-msg err';
+      return;
+    }
+    createStoreStatus.textContent = 'Creating…';
+    createStoreStatus.className = 'status-msg';
+    try {
+      await apiCall('/stores', {
+        method: 'POST',
+        headers: authHeaders({ 'Content-Type': 'application/json' }),
+        body: JSON.stringify({ name: name, category: category, accentColor: newStoreColor })
+      });
+      document.getElementById('newStoreName').value = '';
+      createStoreStatus.textContent = 'Storefront created.';
+      createStoreStatus.className = 'status-msg ok';
+      refreshMyStores();
+    } catch (err) {
+      createStoreStatus.textContent = err.message;
+      createStoreStatus.className = 'status-msg err';
+    }
+  });
+
+  async function refreshMyStores(){
+    myStoresEl.innerHTML = '<p class="status-msg">Loading your storefronts…</p>';
+    try {
+      var stores = await apiCall('/stores/mine', { headers: authHeaders() });
+      if (stores.length === 0){
+        myStoresEl.innerHTML = '<p class="status-msg">You have not created a storefront yet.</p>';
+        return;
+      }
+      myStoresEl.innerHTML = '';
+      for (var i = 0; i < stores.length; i++){
+        await renderStoreBlock(stores[i]);
+      }
+    } catch (err) {
+      myStoresEl.innerHTML = '<p class="status-msg err">' + err.message + '</p>';
+    }
+  }
+
+  function styleOptionsFor(category){
+    if (category === 'top') return TOP_STYLES;
+    if (category === 'bottom') return BOTTOM_STYLES;
+    return SHOES_STYLES;
+  }
+
+  async function renderStoreBlock(store){
+    var card = document.createElement('div');
+    card.className = 'card store-block';
+
+    var title = document.createElement('div');
+    title.className = 'store-title';
+    var dot = document.createElement('span');
+    dot.className = 'store-dot';
+    dot.style.background = store.accentColor;
+    title.appendChild(dot);
+    title.appendChild(document.createTextNode(store.name + ' — ' + store.category));
+    card.appendChild(title);
+
+    var statusLine = document.createElement('p');
+    statusLine.className = 'status-msg' + (store.status === 'active' ? ' ok' : ' err');
+    statusLine.textContent = store.status === 'active'
+      ? 'Active — visible in the mall.'
+      : 'Pending payment — rent must be paid before this storefront appears in the mall.';
+    card.appendChild(statusLine);
+
+    if (store.status !== 'active'){
+      var rentBtn = document.createElement('button');
+      rentBtn.className = 'btn btn-primary';
+      rentBtn.style.width = '100%';
+      rentBtn.style.marginBottom = '10px';
+      rentBtn.textContent = 'Pay rent ($29/month) to activate';
+      rentBtn.addEventListener('click', async function(){
+        rentBtn.textContent = 'Redirecting to Stripe…';
+        try {
+          var data = await apiCall('/billing/rent-checkout', {
+            method: 'POST',
+            headers: authHeaders({ 'Content-Type': 'application/json' }),
+            body: JSON.stringify({ storeId: store.id })
+          });
+          window.location.href = data.url;
+        } catch (err) {
+          rentBtn.textContent = 'Pay rent ($29/month) to activate';
+          alert(err.message);
+        }
+      });
+      card.appendChild(rentBtn);
+    }
+
+    var itemListEl = document.createElement('div');
+    itemListEl.style.marginTop = '12px';
+    card.appendChild(itemListEl);
+
+    var addForm = document.createElement('div');
+    addForm.style.marginTop = '12px';
+    addForm.innerHTML =
+      '<span class="field-label">Add a product</span>' +
+      '<input type="text" class="itemName" placeholder="Product name" />' +
+      '<div class="row">' +
+        '<select class="itemCategory"><option value="top">Top</option><option value="bottom">Bottom</option><option value="shoes">Shoes</option></select>' +
+        '<select class="itemStyle"></select>' +
+      '</div>' +
+      '<div class="row">' +
+        '<select class="itemColor"></select>' +
+        '<input type="number" class="itemPrice" placeholder="Price (USD)" min="0" step="0.01" />' +
+      '</div>' +
+      '<button type="button" class="btn btn-primary addItemBtn" style="width:100%;">Add product</button>' +
+      '<div class="status-msg addItemStatus"></div>';
+    card.appendChild(addForm);
+    myStoresEl.appendChild(card);
+
+    var categorySelect = addForm.querySelector('.itemCategory');
+    var styleSelect = addForm.querySelector('.itemStyle');
+    var colorSelect = addForm.querySelector('.itemColor');
+
+    function refreshStyleOptions(){
+      styleSelect.innerHTML = '';
+      styleOptionsFor(categorySelect.value).forEach(function(style){
+        var opt = document.createElement('option');
+        opt.value = style;
+        opt.textContent = style;
+        styleSelect.appendChild(opt);
+      });
+    }
+    categorySelect.addEventListener('change', refreshStyleOptions);
+    refreshStyleOptions();
+
+    ITEM_COLORS.forEach(function(hex){
+      var opt = document.createElement('option');
+      opt.value = hex;
+      opt.textContent = hex;
+      colorSelect.appendChild(opt);
+    });
+
+    async function refreshItems(){
+      itemListEl.innerHTML = '<span class="status-msg">Loading products…</span>';
+      try {
+        var items = await apiCall('/stores/' + store.id + '/items');
+        itemListEl.innerHTML = '';
+        if (items.length === 0){
+          itemListEl.innerHTML = '<span class="status-msg">No products yet.</span>';
+          return;
+        }
+        items.forEach(function(item){
+          var row = document.createElement('div');
+          row.className = 'item-row';
+          var swatch = document.createElement('span');
+          swatch.className = 'item-swatch';
+          swatch.style.background = item.color;
+          var nameWrap = document.createElement('div');
+          nameWrap.style.flex = '1';
+          var name = document.createElement('div');
+          name.className = 'item-name';
+          name.textContent = item.name;
+          var meta = document.createElement('div');
+          meta.className = 'item-meta';
+          meta.textContent = item.category + ' · ' + item.style;
+          nameWrap.appendChild(name);
+          nameWrap.appendChild(meta);
+          var price = document.createElement('span');
+          price.className = 'item-price';
+          price.textContent = '$' + item.price;
+          var delBtn = document.createElement('button');
+          delBtn.className = 'item-del';
+          delBtn.textContent = 'Remove';
+          delBtn.addEventListener('click', async function(){
+            try {
+              await apiCall('/stores/' + store.id + '/items/' + item.id, {
+                method: 'DELETE',
+                headers: authHeaders()
+              });
+              refreshItems();
+            } catch (err) {
+              alert(err.message);
+            }
+          });
+          row.appendChild(swatch);
+          row.appendChild(nameWrap);
+          row.appendChild(price);
+          row.appendChild(delBtn);
+          itemListEl.appendChild(row);
+        });
+      } catch (err) {
+        itemListEl.innerHTML = '<span class="status-msg err">' + err.message + '</span>';
+      }
+    }
+
+    addForm.querySelector('.addItemBtn').addEventListener('click', async function(){
+      var statusEl = addForm.querySelector('.addItemStatus');
+      var name = addForm.querySelector('.itemName').value.trim();
+      var price = addForm.querySelector('.itemPrice').value;
+      if (!name || !price){
+        statusEl.textContent = 'Name and price are required.';
+        statusEl.className = 'status-msg err';
+        return;
+      }
+      statusEl.textContent = 'Adding…';
+      statusEl.className = 'status-msg';
+      try {
+        await apiCall('/stores/' + store.id + '/items', {
+          method: 'POST',
+          headers: authHeaders({ 'Content-Type': 'application/json' }),
+          body: JSON.stringify({
+            name: name,
+            category: categorySelect.value,
+            style: styleSelect.value,
+            color: colorSelect.value,
+            price: price
+          })
+        });
+        addForm.querySelector('.itemName').value = '';
+        addForm.querySelector('.itemPrice').value = '';
+        statusEl.textContent = 'Added.';
+        statusEl.className = 'status-msg ok';
+        refreshItems();
+      } catch (err) {
+        statusEl.textContent = err.message;
+        statusEl.className = 'status-msg err';
+      }
+    });
+
+    await refreshItems();
+  }
+})();
+</script>
+</body>
+</html>
